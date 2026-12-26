@@ -1,0 +1,672 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S. - Personal AI Assistant</title>
+
+<style>
+:root {
+  --bg:#101116;
+  --panel:#191b23;
+  --panel2:#222530;
+  --text:#f5f5f7;
+  --muted:#9da3b4;
+  --accent:#21a6f3;
+  --border:#303442;
+}
+body.light {
+  --bg:#f4f5f8;
+  --panel:#ffffff;
+  --panel2:#e9edf3;
+  --text:#171923;
+  --muted:#697080;
+  --border:#d9deea;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  height:100vh;
+  overflow:hidden;
+}
+button,input,textarea { font:inherit; }
+button {
+  cursor:pointer;
+  border:0;
+  border-radius:9px;
+  padding:10px 13px;
+  color:var(--text);
+  background:var(--panel2);
+}
+button:hover { filter:brightness(1.15); }
+.app { display:flex; height:100vh; }
+.sidebar {
+  width:265px;
+  background:var(--panel);
+  border-right:1px solid var(--border);
+  padding:17px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.brand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:21px;
+  font-weight:bold;
+  padding:8px 4px 16px;
+}
+.logo {
+  width:38px;height:38px;border-radius:50%;
+  background:linear-gradient(135deg,#087bdb,#53d5ff);
+  display:grid;place-items:center;
+  color:white;font-weight:bold;
+}
+.new-chat {
+  background:var(--accent);
+  color:white;
+  width:100%;
+  text-align:left;
+}
+.nav button { width:100%; text-align:left; margin:3px 0; }
+.section-label {
+  color:var(--muted);
+  font-size:12px;
+  margin:12px 0 4px;
+  text-transform:uppercase;
+}
+.history { overflow-y:auto; flex:1; }
+.chat-item {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  margin:4px 0;
+}
+.chat-item button:first-child {
+  flex:1;
+  text-align:left;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.chat-item.active button:first-child { background:var(--panel2); }
+.chat-item .small { padding:7px; }
+.sidebar-bottom { border-top:1px solid var(--border); padding-top:12px; }
+.main { flex:1; display:flex; flex-direction:column; min-width:0; }
+.topbar {
+  height:64px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 22px;
+}
+.topbar-title { font-weight:bold; }
+.top-actions { display:flex; gap:8px; }
+.content {
+  flex:1;
+  overflow-y:auto;
+  padding:25px 18px;
+}
+.welcome {
+  text-align:center;
+  max-width:650px;
+  margin:12vh auto 30px;
+}
+.welcome h1 { font-size:36px; margin-bottom:10px; }
+.welcome p { color:var(--muted); line-height:1.6; }
+.suggestions {
+  display:flex; flex-wrap:wrap; justify-content:center;
+  gap:9px; margin-top:25px;
+}
+.message {
+  max-width:820px;
+  margin:18px auto;
+  display:flex;
+  gap:12px;
+  line-height:1.6;
+}
+.avatar {
+  width:34px;height:34px;flex-shrink:0;
+  border-radius:50%;
+  display:grid;place-items:center;
+  background:var(--panel2);
+}
+.bubble {
+  flex:1;
+  min-width:0;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:13px;
+  padding:13px 15px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.message.user .bubble { background:var(--panel2); }
+.message-tools { margin-top:8px; display:flex; gap:7px; }
+.message-tools button { font-size:12px; padding:6px 9px; }
+.composer-wrap {
+  padding:12px 18px 17px;
+  border-top:1px solid var(--border);
+}
+.composer {
+  max-width:850px;
+  margin:auto;
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:17px;
+  display:flex;
+  align-items:flex-end;
+  padding:9px;
+  gap:8px;
+}
+.composer textarea {
+  flex:1;
+  resize:none;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:var(--text);
+  padding:9px;
+  min-height:42px;
+  max-height:150px;
+}
+.send { background:var(--accent); color:white; }
+.hint {
+  text-align:center;
+  color:var(--muted);
+  font-size:11px;
+  margin-top:8px;
+}
+.page { display:none; }
+.page.active { display:block; }
+.studio {
+  max-width:900px;
+  margin:15px auto;
+  background:var(--panel);
+  padding:20px;
+  border:1px solid var(--border);
+  border-radius:15px;
+}
+.studio canvas {
+  width:100%;
+  max-height:450px;
+  object-fit:contain;
+  background:#0c0d11;
+  border-radius:10px;
+  margin-top:15px;
+}
+.controls {
+  display:flex; flex-wrap:wrap; gap:10px;
+  margin-top:15px;
+}
+.controls label { color:var(--muted); font-size:13px; }
+.controls input[type="range"] { display:block; max-width:150px; }
+input[type="text"], input[type="file"] {
+  color:var(--text);
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:9px;
+  max-width:100%;
+}
+@media(max-width:700px) {
+  .sidebar { width:65px; padding:9px; }
+  .brand span,.sidebar .nav span,.sidebar .section-label,
+  .sidebar .history,.sidebar-bottom span { display:none; }
+  .sidebar button { text-align:center; padding:12px 5px; }
+  .brand { justify-content:center; }
+  .topbar { padding:0 12px; }
+  .welcome h1 { font-size:28px; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">J</div>
+    <span>J.A.R.V.I.S.</span>
+  </div>
+
+  <button class="new-chat" onclick="newChat()">＋ <span>New chat</span></button>
+
+  <div class="nav">
+    <button onclick="showPage('assistant')">💬 <span>Assistant</span></button>
+    <button onclick="showPage('studio')">🎨 <span>Image Studio</span></button>
+  </div>
+
+  <div class="section-label">Recent chats</div>
+  <div class="history" id="history"></div>
+
+  <div class="sidebar-bottom">
+    <button onclick="toggleTheme()">🌗 <span>Change theme</span></button>
+    <button onclick="exportChat()">📥 <span>Export chat</span></button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">JARVIS Assistant</div>
+    <div class="top-actions">
+      <button onclick="toggleTheme()" title="Theme">🌗</button>
+      <button onclick="clearChat()" title="Clear chat">🗑️</button>
+    </div>
+  </header>
+
+  <section class="content">
+    <div class="page active" id="assistant">
+      <div id="messages">
+        <div class="welcome" id="welcome">
+          <h1>How can I help you?</h1>
+          <p>Your personal J.A.R.V.I.S. assistant. Ask a question, explore an idea or create something new.</p>
+          <div class="suggestions">
+            <button onclick="suggest('Explain artificial intelligence simply')">🤖 Explain AI</button>
+            <button onclick="suggest('Give me a study plan')">📚 Study plan</button>
+            <button onclick="suggest('Tell me a fun fact')">💡 Fun fact</button>
+            <button onclick="suggest('Give me a creative project idea')">✨ Ideas</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="page" id="studio">
+      <div class="studio">
+        <h2>🎨 Image Studio</h2>
+        <p>Upload a picture, adjust it, add text and download your result.</p>
+
+        <input type="file" id="imageUpload" accept="image/*">
+
+        <div class="controls">
+          <label>Brightness
+            <input type="range" id="brightness" min="0" max="200" value="100">
+          </label>
+          <label>Contrast
+            <input type="range" id="contrast" min="0" max="200" value="100">
+          </label>
+          <label>Saturation
+            <input type="range" id="saturation" min="0" max="200" value="100">
+          </label>
+        </div>
+
+        <div class="controls">
+          <input type="text" id="imageText" placeholder="Text to add to image">
+          <button onclick="addImageText()">Add text</button>
+          <button onclick="resetImage()">Reset</button>
+          <button class="send" onclick="downloadImage()">Download image</button>
+        </div>
+
+        <canvas id="canvas"></canvas>
+
+        <hr style="border-color:var(--border);margin:25px 0">
+
+        <h3>AI image generation</h3>
+        <p>Connect a secure AI backend to enable real image generation.</p>
+        <input type="text" id="imagePrompt" placeholder="Describe the image you want..." style="width:100%">
+        <div class="controls">
+          <button class="send" onclick="generateImage()">Generate image</button>
+          <button onclick="editImage()">AI edit uploaded image</button>
+        </div>
+        <p id="imageStatus" style="color:var(--muted)"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="composer-wrap" id="composerWrap">
+    <div class="composer">
+      <button onclick="startVoice()" title="Voice input">🎤</button>
+      <textarea id="input" placeholder="Message JARVIS..." rows="1"></textarea>
+      <button class="send" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="hint">Enter to send · Shift + Enter for a new line</div>
+  </div>
+</main>
+</div>
+
+<script>
+let chats = JSON.parse(localStorage.getItem("jarvis_chats") || "[]");
+let currentChat = null;
+let image = null;
+let imageText = "";
+
+const messages = document.getElementById("messages");
+const input = document.getElementById("input");
+
+function saveChats() {
+  localStorage.setItem("jarvis_chats", JSON.stringify(chats));
+  renderHistory();
+}
+
+function newChat() {
+  currentChat = {
+    id: Date.now(),
+    title: "New chat",
+    messages: [],
+    pinned: false,
+    archived: false
+  };
+  chats.unshift(currentChat);
+  saveChats();
+  renderMessages();
+  showPage("assistant");
+}
+
+function selectChat(id) {
+  currentChat = chats.find(c => c.id === id);
+  renderMessages();
+  showPage("assistant");
+}
+
+function renderHistory() {
+  const history = document.getElementById("history");
+  history.innerHTML = "";
+
+  chats.filter(c => !c.archived).sort((a,b) => Number(b.pinned)-Number(a.pinned))
+    .forEach(chat => {
+      const item = document.createElement("div");
+      item.className = "chat-item";
+
+      const open = document.createElement("button");
+      open.textContent = (chat.pinned ? "📌 " : "") + chat.title;
+      open.onclick = () => selectChat(chat.id);
+
+      const menu = document.createElement("button");
+      menu.className = "small";
+      menu.textContent = "⋯";
+      menu.title = "Chat options";
+      menu.onclick = () => chatOptions(chat.id);
+
+      item.append(open, menu);
+      history.appendChild(item);
+    });
+}
+
+function chatOptions(id) {
+  const chat = chats.find(c => c.id === id);
+  if (!chat) return;
+
+  const action = prompt(
+    "Choose an option:\n1 Rename\n2 Pin / unpin\n3 Archive / unarchive\n4 Delete"
+  );
+
+  if (action === "1") {
+    const name = prompt("Enter a new chat name:", chat.title);
+    if (name && name.trim()) chat.title = name.trim();
+  } else if (action === "2") {
+    chat.pinned = !chat.pinned;
+  } else if (action === "3") {
+    chat.archived = !chat.archived;
+  } else if (action === "4") {
+    if (confirm("Delete this chat?")) {
+      chats = chats.filter(c => c.id !== id);
+      if (currentChat?.id === id) currentChat = null;
+    }
+  }
+  saveChats();
+  renderMessages();
+}
+
+function renderMessages() {
+  messages.innerHTML = "";
+  if (!currentChat) {
+    messages.innerHTML = `<div class="welcome" id="welcome">
+      <h1>How can I help you?</h1>
+      <p>Your personal J.A.R.V.I.S. assistant.</p>
+    </div>`;
+    return;
+  }
+
+  currentChat.messages.forEach(m => addMessageElement(m.role, m.text));
+}
+
+function addMessageElement(role, text) {
+  const row = document.createElement("div");
+  row.className = "message " + role;
+
+  const avatar = document.createElement("div");
+  avatar.className = "avatar";
+  avatar.textContent = role === "user" ? "👤" : "J";
+
+  const area = document.createElement("div");
+  area.style.flex = "1";
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.textContent = text;
+  area.appendChild(bubble);
+
+  if (role === "assistant") {
+    const tools = document.createElement("div");
+    tools.className = "message-tools";
+    const copy = document.createElement("button");
+    copy.textContent = "📋 Copy";
+    copy.onclick = () => {
+      navigator.clipboard.writeText(text);
+      copy.textContent = "Copied!";
+    };
+    tools.appendChild(copy);
+    area.appendChild(tools);
+  }
+
+  row.append(avatar, area);
+  messages.appendChild(row);
+  document.getElementById("welcome")?.remove();
+  document.getElementById("assistant").scrollTop =
+    document.getElementById("assistant").scrollHeight;
+}
+
+function addToChat(role, text) {
+  if (!currentChat) newChat();
+
+  currentChat.messages.push({ role, text });
+  if (currentChat.title === "New chat" && role === "user") {
+    currentChat.title = text.slice(0, 28);
+  }
+  saveChats();
+  addMessageElement(role, text);
+}
+
+function sendMessage() {
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = "";
+  addToChat("user", text);
+
+  setTimeout(() => {
+    addToChat("assistant", getDemoReply(text));
+  }, 350);
+}
+
+function suggest(text) {
+  input.value = text;
+  sendMessage();
+}
+
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+function getDemoReply(text) {
+  const q = text.toLowerCase();
+
+  if (/^(hi|hello|hey)\b/.test(q))
+    return "Hello! I am J.A.R.V.I.S. How can I help you today?";
+
+  if (q.includes("time"))
+    return "The current time is " + new Date().toLocaleTimeString();
+
+  if (q.includes("date"))
+    return "Today's date is " + new Date().toLocaleDateString();
+
+  if (q.includes("who are you"))
+    return "I am J.A.R.V.I.S., your personal assistant website.";
+
+  if (q.includes("joke"))
+    return "Why did the computer go to the doctor? It had a virus!";
+
+  if (q.includes("artificial intelligence") || q.includes(" ai "))
+    return "Artificial intelligence is technology that allows computers to perform tasks such as understanding language, recognizing images and generating content.";
+
+  return "I received your message: \"" + text + "\"\n\nThis version is currently running in demo mode. Connect a secure AI backend to give JARVIS intelligent answers to general questions.";
+}
+
+function showPage(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(page).classList.add("active");
+  document.getElementById("pageTitle").textContent =
+    page === "studio" ? "Image Studio" : "JARVIS Assistant";
+  document.getElementById("composerWrap").style.display =
+    page === "studio" ? "none" : "block";
+}
+
+function clearChat() {
+  if (!currentChat) return;
+  if (confirm("Clear messages in this chat?")) {
+    currentChat.messages = [];
+    saveChats();
+    renderMessages();
+  }
+}
+
+function exportChat() {
+  if (!currentChat) {
+    alert("Open a chat first.");
+    return;
+  }
+  const content = currentChat.messages
+    .map(m => m.role.toUpperCase() + ":\n" + m.text)
+    .join("\n\n");
+  const blob = new Blob([content], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "JARVIS-chat.txt";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("light");
+  localStorage.setItem("jarvis_theme",
+    document.body.classList.contains("light") ? "light" : "dark");
+}
+
+if (localStorage.getItem("jarvis_theme") === "light")
+  document.body.classList.add("light");
+
+function startVoice() {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Voice input is not supported by this browser.");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-US";
+  recognition.onresult = e => {
+    input.value = e.results[0][0].transcript;
+    input.focus();
+  };
+  recognition.start();
+}
+
+// IMAGE STUDIO
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+document.getElementById("imageUpload").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const url = URL.createObjectURL(file);
+  image = new Image();
+  image.onload = () => {
+    canvas.width = image.width;
+    canvas.height = image.height;
+    drawImage();
+    URL.revokeObjectURL(url);
+  };
+  image.src = url;
+});
+
+function drawImage() {
+  if (!image) return;
+  ctx.filter =
+    `brightness(${brightness.value}%) contrast(${contrast.value}%) saturate(${saturation.value}%)`;
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  ctx.filter = "none";
+
+  if (imageText) {
+    ctx.font = `${Math.max(24, canvas.width / 20)}px Arial`;
+    ctx.fillStyle = "white";
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 3;
+    ctx.strokeText(imageText, 25, canvas.height - 35);
+    ctx.fillText(imageText, 25, canvas.height - 35);
+  }
+}
+
+["brightness","contrast","saturation"].forEach(id => {
+  document.getElementById(id).addEventListener("input", drawImage);
+});
+
+function addImageText() {
+  imageText = document.getElementById("imageText").value;
+  drawImage();
+}
+
+function resetImage() {
+  if (!image) return;
+  brightness.value = 100;
+  contrast.value = 100;
+  saturation.value = 100;
+  imageText = "";
+  document.getElementById("imageText").value = "";
+  drawImage();
+}
+
+function downloadImage() {
+  if (!image) {
+    alert("Upload an image first.");
+    return;
+  }
+  const a = document.createElement("a");
+  a.download = "JARVIS-edited-image.png";
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+}
+
+// These endpoints require your own secure backend.
+async function generateImage() {
+  document.getElementById("imageStatus").textContent =
+    "AI generation needs a secure backend. This demo does not generate images yet.";
+}
+
+async function editImage() {
+  document.getElementById("imageStatus").textContent =
+    image
+      ? "AI editing needs a secure backend. Basic image editing is available above."
+      : "Upload an image first.";
+}
+
+renderHistory();
+if (chats.length) {
+  currentChat = chats.find(c => !c.archived) || null;
+  renderMessages();
+}
+</script>
+</body>
+</html>
